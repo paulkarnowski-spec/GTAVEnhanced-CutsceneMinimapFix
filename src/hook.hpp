@@ -1,0 +1,23 @@
+// Mid-function hook for one known instruction: movss xmm0, [rsi+0xBF4] (8 bytes, position independent).
+// The stub lets the callback replace xmm6 (audio seconds), runs that instruction and returns.
+#pragma once
+#include <cstdint>
+#include <cstring>
+#include <cstddef>
+inline const uint8_t Displaced[8] = {0xF3,0x0F,0x10,0x86,0xF4,0x0B,0x00,0x00};
+// writes the stub to 'out'; rsi = manager, xmm6 = audio in and out; returns its length
+inline size_t BuildStub(uint8_t* out, void* callback, const uint8_t* back) {
+    uint8_t* p = out;
+    auto emit = [&](std::initializer_list<uint8_t> b) { for (auto c : b) *p++ = c; };
+    emit({0x9C, 0x50,0x51,0x52,0x53, 0x41,0x50, 0x41,0x51, 0x41,0x52, 0x41,0x53});  // flags, rax rcx rdx rbx r8-r11
+    emit({0x48,0x89,0xE3, 0x48,0x83,0xE4,0xF0, 0x48,0x81,0xEC,0x80,0x00,0x00,0x00});  // rbx=rsp, align, 128 bytes
+    for (int i = 0; i < 6; i++) emit({0xF3,0x0F,0x7F,uint8_t(0x44 + i*8),0x24,uint8_t(0x20 + i*16)});  // save xmm0-5
+    emit({0x48,0x89,0xF1, 0x0F,0x28,0xCE, 0x48,0xB8});             // rcx=rsi, xmm1=xmm6, mov rax, imm64
+    std::memcpy(p, &callback, 8); p += 8;
+    emit({0xFF,0xD0, 0x0F,0x28,0xF0});                             // call rax; xmm6 = result
+    for (int i = 0; i < 6; i++) emit({0xF3,0x0F,0x6F,uint8_t(0x44 + i*8),0x24,uint8_t(0x20 + i*16)});
+    emit({0x48,0x89,0xDC, 0x41,0x5B, 0x41,0x5A, 0x41,0x59, 0x41,0x58, 0x5B,0x5A,0x59,0x58, 0x9D});
+    std::memcpy(p, Displaced, 8); p += 8;
+    emit({0xFF,0x25,0,0,0,0}); std::memcpy(p, &back, 8); p += 8;   // jmp [rip] -> back
+    return size_t(p - out);
+}
