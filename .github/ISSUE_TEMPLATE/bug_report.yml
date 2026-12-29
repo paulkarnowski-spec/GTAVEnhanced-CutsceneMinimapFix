@@ -1,0 +1,39 @@
+name: Bug report
+description: Something is wrong with the cutscene or minimap fix
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This plugin is for Story Mode only. Please don't report GTA Online use.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What you were doing, which mission or cutscene, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Contents of GTAVEnhanced.CutsceneFix.log
+      description: Next to the plugin, or in %TEMP%. Write "no log" if there isn't one.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: Right-click GTA5_Enhanced.exe, Properties, Details.
+    validations:
+      required: true
+  - type: input
+    id: loader
+    attributes:
+      label: ASI loader and other mods
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Frame rate and monitor refresh rate
